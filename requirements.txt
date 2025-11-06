@@ -1,0 +1,10 @@
+# %%writefile requirements.txt
+streamlit
+lightgbm
+scikit-learn
+sentence-transformers
+vaderSentiment
+emoji
+joblib
+pandas
+numpy
