@@ -23,18 +23,24 @@ st.title("🧠 Hybrid Tuned LightGBM — Tone Recognition")
 def lexicon_features(text):
     t = str(text).strip()
     vs = vader.polarity_scores(t)
+
     neg_count = sum(w in {"not","no","never"} for w in t.lower().split())
-    excl, ques = t.count("!"), t.count("?")
-    caps_ratio = sum(1 for c in t if c.isupper())/(len(t)+1e-6)
-    elongated  = len([m.group(0) for m in __import__("re").finditer(r"(.)\1{2,}", t)])
-    contrast   = int(any(k in t.lower() for k in ["but","however","though"]))
-    emojis     = emoji.emoji_count(t)
-    ellipsis   = int("..." in t)
-    quotes     = int('"' in t or "'" in t)
+    excl = t.count("!")
+    ques = t.count("?")
+    caps_ratio = sum(1 for c in t if c.isupper()) / (len(t)+1e-6)
+    elongated = len([m.group(0) for m in __import__("re").finditer(r"(.)\1{2,}", t)])
+    contrast = int(any(k in t.lower() for k in ["but","however","though"]))
+    emojis = emoji.emoji_count(t)
+    emoji_sent = sum(1 if ch in emoji.EMOJI_DATA and emoji.EMOJI_DATA[ch].get("sentiment", 0) > 0
+                     else -1 for ch in t if ch in emoji.EMOJI_DATA)
+    ellipsis = int("..." in t)
+    quotes = int('"' in t or "'" in t)
+
     return np.array([
         vs["compound"], vs["pos"], vs["neu"], vs["neg"],
         neg_count, excl, ques, caps_ratio,
-        elongated, contrast, emojis, ellipsis, quotes
+        elongated, contrast, emojis, emoji_sent,
+        ellipsis, quotes
     ], dtype=float)
 
 def make_features(texts):
@@ -69,3 +75,4 @@ if file:
         st.download_button("⬇️ Download predictions", df.to_csv(index=False), "predictions.csv")
     else:
         st.error("CSV must contain a `text` column.")
+
